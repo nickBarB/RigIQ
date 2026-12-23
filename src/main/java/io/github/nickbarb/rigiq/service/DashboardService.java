@@ -13,15 +13,13 @@ import io.github.nickbarb.rigiq.api.dto.Dashboard.Widget;
 import io.github.nickbarb.rigiq.api.dto.Dashboard;
 import io.github.nickbarb.rigiq.model.Rig;
 import io.github.nickbarb.rigiq.repository.DemoRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 public class DashboardService {
@@ -42,8 +40,11 @@ public class DashboardService {
                         t.id().equals("fleet") ? FleetFilter.KEYS : List.of())).toList();
     }
 
-    public Dashboard fleet(MultiValueMap<String, String> query) {
-        var filter = FleetFilter.parse(query, filterOptions);
+    public Map<String, List<Option>> filterOptions() {
+        return filterOptions;
+    }
+
+    public Dashboard fleet(FleetFilter filter) {
         var rows = analytics.rows().stream().filter(filter::matches).toList();
         var stages = Arrays.stream(Rig.WorkStage.values()).map(stage ->
                 new StageCount(stage.name(), stage.label,
@@ -52,7 +53,7 @@ public class DashboardService {
                 new Item(state.name(), state.label, rows.stream().filter(row -> row.state() == state).count()))
                 .filter(item -> item.value().longValue() > 0).toList();
         var meters = analytics.meters(rows);
-        return dashboard("fleet", query.toSingleValueMap(), Map.of(
+        return dashboard("fleet", filter.values(), Map.of(
                 "leader", analytics.leader(rows),
                 "monthly-drilling", analytics.monthly(rows),
                 "time-balance", analytics.balance(rows),
@@ -80,15 +81,15 @@ public class DashboardService {
                 "rigs", new RigTable(rows)));
     }
 
-    public Dashboard rig(String rigId) {
-        var row = analytics.rows().stream().filter(r -> r.rigId().equals(rigId)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "БУ " + rigId + " не найдена"));
-        var selection = List.of(row);
-        return dashboard("rig", Map.of("rigId", rigId), Map.of(
-                "position", analytics.card(row),
-                "meters", analytics.meters(selection),
-                "monthly-drilling", analytics.monthly(selection),
-                "time-balance", analytics.balance(selection)));
+    public Optional<Dashboard> rig(String rigId) {
+        return analytics.rows().stream().filter(row -> row.rigId().equals(rigId)).findFirst().map(row -> {
+            var selection = List.of(row);
+            return dashboard("rig", Map.of("rigId", rigId), Map.of(
+                    "position", analytics.card(row),
+                    "meters", analytics.meters(selection),
+                    "monthly-drilling", analytics.monthly(selection),
+                    "time-balance", analytics.balance(selection)));
+        });
     }
 
     private Dashboard dashboard(String id, Map<String, String> filters, Map<String, Data> data) {

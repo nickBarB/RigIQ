@@ -1,5 +1,7 @@
 package io.github.nickbarb.rigiq.api;
 
+import io.github.nickbarb.rigiq.api.dto.Dashboard;
+import io.github.nickbarb.rigiq.service.DashboardService;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ComposedSchema;
@@ -24,8 +26,13 @@ class OpenApiConfiguration {
     }
 
     @Bean
-    OpenApiCustomizer widgetSchemas() {
+    OpenApiCustomizer dashboardSchemas(DashboardService service) {
         return api -> {
+            var fields = service.filterOptions().get("fieldId").stream().map(Dashboard.Option::value).toList();
+            api.getPaths().get("/api/v1/dashboards/fleet").getGet().getParameters().stream()
+                    .filter(parameter -> "fieldId".equals(parameter.getName()))
+                    .forEach(parameter -> parameter.setSchema(new StringSchema()._enum(fields)));
+
             nullable(api, "Metric", "value", "label");
             nullable(api, "RigRow", "location", "movement", "monthPlan");
             nullable(api, "RigCard", "reason", "location", "movement", "well");

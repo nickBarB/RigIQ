@@ -128,6 +128,8 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.components.schemas.Metric.properties.value.oneOf[*].type",
                         contains("integer", "null")))
                 .andExpect(jsonPath("$.components.schemas.RigCard.properties.location.oneOf[1].type").value("null"))
-                .andExpect(jsonPath("$.paths['/api/v1/dashboards/fleet'].get.parameters", hasSize(3)));
+                .andExpect(jsonPath("$.paths['/api/v1/dashboards/fleet'].get.parameters", hasSize(3)))
+                .andExpect(jsonPath("$.paths['/api/v1/dashboards/fleet'].get.parameters[0].schema.enum",
+                        contains("north", "east", "lake")));
     }
 }
