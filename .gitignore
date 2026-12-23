@@ -103,3 +103,7 @@ Desktop.ini
 # Project-specific local files
 /data/
 hint.txt
+
+# Local Ansible inventory and retry files
+/ansible/inventory.ini
+*.retry
