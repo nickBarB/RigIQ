@@ -91,6 +91,8 @@ coverage/
 *.swp
 *.swo
 *~
+/.scratch/
+/docs/
 
 # Operating system metadata
 .DS_Store
