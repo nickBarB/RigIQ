@@ -1,0 +1,161 @@
+[
+  {
+    "id": "BU-17",
+    "name": "БУ-17",
+    "passport": {
+      "inventoryNumber": "INV-0017",
+      "serialNumber": "ES-7017",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2016,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-12",
+    "stage": "DRILLING",
+    "stageSince": "2026-06-12",
+    "state": "OPERATING",
+    "stateSince": "2026-06-12",
+    "location": {
+      "wellId": "north-12-214"
+    },
+    "movementId": null
+  },
+  {
+    "id": "BU-23",
+    "name": "БУ-23",
+    "passport": {
+      "inventoryNumber": "INV-0023",
+      "serialNumber": "ES-7023",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2017,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-13",
+    "stage": "SKIDDING",
+    "stageSince": "2026-06-30",
+    "state": "OPERATING",
+    "stateSince": "2026-06-30",
+    "location": null,
+    "movementId": "move-23"
+  },
+  {
+    "id": "BU-31",
+    "name": "БУ-31",
+    "passport": {
+      "inventoryNumber": "INV-0031",
+      "serialNumber": "ES-7031",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2018,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-14",
+    "stage": "RIG_UP",
+    "stageSince": "2026-06-22",
+    "state": "STANDBY",
+    "stateSince": "2026-06-30",
+    "reason": "Ожидание поставки оборудования",
+    "location": {
+      "wellId": "east-8-117"
+    },
+    "movementId": null
+  },
+  {
+    "id": "BU-42",
+    "name": "БУ-42",
+    "passport": {
+      "inventoryNumber": "INV-0042",
+      "serialNumber": "ES-7042",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2019,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-15",
+    "stage": "DRILLING",
+    "stageSince": "2026-06-18",
+    "state": "OPERATING",
+    "stateSince": "2026-06-18",
+    "location": {
+      "wellId": "east-6-103"
+    },
+    "movementId": null
+  },
+  {
+    "id": "BU-56",
+    "name": "БУ-56",
+    "passport": {
+      "inventoryNumber": "INV-0056",
+      "serialNumber": "ES-7056",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2020,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-16",
+    "stage": "RELOCATING",
+    "stageSince": "2026-06-26",
+    "state": "OPERATING",
+    "stateSince": "2026-06-26",
+    "location": null,
+    "movementId": "move-56"
+  },
+  {
+    "id": "BU-61",
+    "name": "БУ-61",
+    "passport": {
+      "inventoryNumber": "INV-0061",
+      "serialNumber": "ES-7061",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2021,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-17",
+    "stage": "DRILLING",
+    "stageSince": "2026-06-10",
+    "state": "OPERATING",
+    "stateSince": "2026-06-10",
+    "location": {
+      "wellId": "lake-2-36"
+    },
+    "movementId": null
+  },
+  {
+    "id": "BU-78",
+    "name": "БУ-78",
+    "passport": {
+      "inventoryNumber": "INV-0078",
+      "serialNumber": "ES-7078",
+      "model": "ЭШ-4500",
+      "manufacturer": "Учебный машзавод",
+      "manufactureYear": 2022,
+      "loadCapacityT": 320,
+      "nominalDepthM": 4500,
+      "rigType": "ECHELON"
+    },
+    "crewId": "crew-18",
+    "stage": "DRILLING",
+    "stageSince": "2026-06-15",
+    "state": "REPAIR",
+    "stateSince": "2026-06-30",
+    "reason": "Ремонт бурового насоса",
+    "location": {
+      "wellId": "north-9-171"
+    },
+    "movementId": null
+  }
+]

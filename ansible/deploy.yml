@@ -1,0 +1,94 @@
+---
+- name: Deploy RigIQ via Docker Compose
+  hosts: rigiq
+  gather_facts: false
+  become: false
+
+  vars:
+    app_project_name: rigiq
+    app_service_name: "{{ app_project_name }}-app"
+    app_dir: "/opt/apps/{{ app_project_name }}"
+
+  tasks:
+    - name: Require a project name and a verified GHCR image
+      ansible.builtin.assert:
+        that:
+          - app_project_name is match('^[a-z0-9][a-z0-9_-]*$')
+          - app_image is defined and app_image is match('^ghcr[.]io/[a-z0-9._-]+/[a-z0-9._-]+:sha-[0-9a-f]{7}$')
+
+    - name: Check the existing reverse proxy network
+      ansible.builtin.command: docker network inspect proxy
+      changed_when: false
+
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+
+    - name: Render Compose project
+      ansible.builtin.template:
+        src: compose.yml.j2
+        dest: "{{ app_dir }}/compose.yml"
+        mode: "0644"
+
+    # Не перезаписываем ~/.docker/config.json пользователя на сервере.
+    - name: Create temporary Docker configuration directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: rigiq-docker-
+      register: docker_config
+      changed_when: false
+
+    - name: Pull the tested image with temporary credentials
+      environment:
+        DOCKER_CONFIG: "{{ docker_config.path }}"
+      block:
+        - name: Log in to GHCR
+          ansible.builtin.command:
+            argv: [docker, login, ghcr.io, --username, "{{ registry_username }}", --password-stdin]
+            stdin: "{{ lookup('ansible.builtin.env', 'GHCR_TOKEN') }}"
+          no_log: true
+          changed_when: false
+          when: lookup('ansible.builtin.env', 'GHCR_TOKEN') | length > 0
+
+        - name: Pull release from GHCR
+          ansible.builtin.command:
+            argv: [docker, pull, "{{ app_image }}"]
+          register: image_pull
+          changed_when: "'Downloaded newer image' in image_pull.stdout"
+      always:
+        - name: Remove temporary registry credentials
+          ansible.builtin.file:
+            path: "{{ docker_config.path }}"
+            state: absent
+          changed_when: false
+
+    - name: Apply Compose project
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml up -d --pull never --remove-orphans
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      changed_when: >-
+        (compose_up.stdout ~ compose_up.stderr) is search('Created|Recreated|Started|Removed')
+
+    - name: Wait for RigIQ inside the container
+      ansible.builtin.command:
+        chdir: "{{ app_dir }}"
+        argv:
+          - docker
+          - compose
+          - -f
+          - compose.yml
+          - exec
+          - -T
+          - "{{ app_service_name }}"
+          - curl
+          - -fsS
+          - --max-time
+          - "2"
+          - http://127.0.0.1:8080/actuator/health
+      register: health
+      until: health.rc == 0 and (health.stdout | from_json).status == 'UP'
+      retries: 30
+      delay: 2
+      changed_when: false

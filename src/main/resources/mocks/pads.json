@@ -1,0 +1,52 @@
+[
+  {
+    "id": "north-9",
+    "fieldId": "north",
+    "number": "9"
+  },
+  {
+    "id": "north-12",
+    "fieldId": "north",
+    "number": "12"
+  },
+  {
+    "id": "north-15",
+    "fieldId": "north",
+    "number": "15"
+  },
+  {
+    "id": "north-20",
+    "fieldId": "north",
+    "number": "20"
+  },
+  {
+    "id": "east-6",
+    "fieldId": "east",
+    "number": "6"
+  },
+  {
+    "id": "east-8",
+    "fieldId": "east",
+    "number": "8"
+  },
+  {
+    "id": "east-11",
+    "fieldId": "east",
+    "number": "11"
+  },
+  {
+    "id": "lake-2",
+    "fieldId": "lake",
+    "number": "2"
+  },
+  {
+    "id": "lake-3",
+    "fieldId": "lake",
+    "number": "3"
+  },
+  {
+    "id": "lake-7",
+    "fieldId": "lake",
+    "number": "7"
+  }
+]

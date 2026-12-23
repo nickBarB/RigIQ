@@ -1,0 +1,16 @@
+name: {{ app_project_name }}
+
+services:
+  {{ app_service_name }}:
+    image: "{{ app_image }}"
+    restart: unless-stopped
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+    expose:
+      - "8080"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

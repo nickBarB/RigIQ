@@ -1,0 +1,217 @@
+{
+  "asOf": "2026-06-30",
+  "startMonth": "2025-07",
+  "rigs": [
+    {
+      "rigId": "BU-17",
+      "monthlyMeters": [
+        3120,
+        2890,
+        3100,
+        3110,
+        2720,
+        2900,
+        2810,
+        2640,
+        3220,
+        2750,
+        2940,
+        3260
+      ],
+      "dailyMeters": 186,
+      "previousYearMeters": 36380,
+      "monthPlan": {
+        "meters": 3300,
+        "completionPercent": 98.8
+      },
+      "timeBalance": {
+        "drilling": 73,
+        "auxiliary": 14,
+        "moving": 4,
+        "assembly": 6,
+        "npt": 3
+      }
+    },
+    {
+      "rigId": "BU-23",
+      "monthlyMeters": [
+        2560,
+        2780,
+        2900,
+        3100,
+        2670,
+        3010,
+        2420,
+        3120,
+        2720,
+        3010,
+        2980,
+        2540
+      ],
+      "dailyMeters": 0,
+      "previousYearMeters": 33500,
+      "monthPlan": {
+        "meters": 2600,
+        "completionPercent": 97.7
+      },
+      "timeBalance": {
+        "drilling": 65,
+        "auxiliary": 15,
+        "moving": 8,
+        "assembly": 7,
+        "npt": 5
+      }
+    },
+    {
+      "rigId": "BU-31",
+      "monthlyMeters": [
+        2370,
+        2700,
+        2430,
+        2870,
+        2140,
+        2620,
+        2170,
+        2890,
+        3040,
+        2790,
+        2510,
+        1140
+      ],
+      "dailyMeters": 0,
+      "previousYearMeters": 30120,
+      "monthPlan": {
+        "meters": 1600,
+        "completionPercent": 71.3
+      },
+      "timeBalance": {
+        "drilling": 32,
+        "auxiliary": 13,
+        "moving": 14,
+        "assembly": 31,
+        "npt": 10
+      }
+    },
+    {
+      "rigId": "BU-42",
+      "monthlyMeters": [
+        2950,
+        3080,
+        3020,
+        3350,
+        3150,
+        2920,
+        3210,
+        3110,
+        3290,
+        2870,
+        3020,
+        3480
+      ],
+      "dailyMeters": 179,
+      "previousYearMeters": 37100,
+      "monthPlan": {
+        "meters": 3400,
+        "completionPercent": 102.4
+      },
+      "timeBalance": {
+        "drilling": 78,
+        "auxiliary": 12,
+        "moving": 3,
+        "assembly": 4,
+        "npt": 3
+      }
+    },
+    {
+      "rigId": "BU-56",
+      "monthlyMeters": [
+        2900,
+        2370,
+        2640,
+        2510,
+        2560,
+        2920,
+        2550,
+        2680,
+        3060,
+        2720,
+        2550,
+        1690
+      ],
+      "dailyMeters": 0,
+      "previousYearMeters": 32400,
+      "monthPlan": {
+        "meters": 1800,
+        "completionPercent": 93.9
+      },
+      "timeBalance": {
+        "drilling": 49,
+        "auxiliary": 11,
+        "moving": 19,
+        "assembly": 16,
+        "npt": 5
+      }
+    },
+    {
+      "rigId": "BU-61",
+      "monthlyMeters": [
+        2780,
+        2940,
+        3270,
+        2880,
+        2720,
+        3070,
+        3100,
+        3000,
+        2520,
+        3170,
+        2960,
+        3110
+      ],
+      "dailyMeters": 141,
+      "previousYearMeters": 35100,
+      "monthPlan": {
+        "meters": 3100,
+        "completionPercent": 100.3
+      },
+      "timeBalance": {
+        "drilling": 71,
+        "auxiliary": 17,
+        "moving": 3,
+        "assembly": 5,
+        "npt": 4
+      }
+    },
+    {
+      "rigId": "BU-78",
+      "monthlyMeters": [
+        3120,
+        2950,
+        2710,
+        2910,
+        2640,
+        2830,
+        2870,
+        2990,
+        2860,
+        2720,
+        2840,
+        2920
+      ],
+      "dailyMeters": 0,
+      "previousYearMeters": 34800,
+      "monthPlan": null,
+      "timeBalance": {
+        "drilling": 67,
+        "auxiliary": 15,
+        "moving": 3,
+        "assembly": 5,
+        "npt": 10
+      }
+    }
+  ],
+  "fleetPlan": {
+    "meters": 18500,
+    "completionPercent": 98.1
+  }
+}
