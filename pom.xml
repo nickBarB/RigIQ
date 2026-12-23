@@ -15,6 +15,19 @@
     <artifactId>rigiq</artifactId>
     <version>1.0.0</version>
     <name>RigIQ</name>
+    <description>Учебная диспетчерская бурового парка с REST API и демонстрационными данными</description>
+    <url>https://github.com/nickBarB/RigIQ</url>
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://github.com/nickBarB/RigIQ/blob/main/LICENSE</url>
+        </license>
+    </licenses>
+    <scm>
+        <connection>scm:git:https://github.com/nickBarB/RigIQ.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/nickBarB/RigIQ.git</developerConnection>
+        <url>https://github.com/nickBarB/RigIQ</url>
+    </scm>
 
     <properties>
         <java.version>25</java.version>

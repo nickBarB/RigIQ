@@ -1,2 +1,8 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
+mvnw text eol=lf
+src/main/resources/static/vendor/** linguist-vendored
+*.min.js -diff
+*.jar binary
+*.png binary
+*.pdf binary

@@ -1,148 +1,134 @@
 # RigIQ
 
-[![CI/CD](https://github.com/nickBarB/RigIQ/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/nickBarB/RigIQ/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/nickBarB/RigIQ/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/nickBarB/RigIQ/actions/workflows/ci-cd.yml)
+[![Java 25](https://img.shields.io/badge/Java-25-1d516b)](pom.xml)
+[![MIT](https://img.shields.io/badge/license-MIT-007c74)](LICENSE)
 
-Учебная диспетчерская бурового парка. Сервис отдаёт готовые наборы виджетов,
-HTML-пример сводки и Swagger UI. Все данные синтетические, срез зафиксирован
-на **30 июня 2026 года**. Авторизация и база данных не нужны.
+RigIQ — учебная диспетчерская бурового парка. На одной странице можно найти
+буровую установку (БУ), увидеть текущий этап работ и состояние, сравнить
+проходку за сутки, месяц и с начала года.
 
-## Локальный запуск
+**Срез на 30 июня 2026 года** включает 7 БУ эшелонного типа, 7 бригад,
+3 месторождения, 10 кустов и 25 скважин. Данные синтетические. Дата отчёта
+фиксирована, все запросы доступны без авторизации и только для чтения.
 
-Понадобится JDK 25. Maven Wrapper при первом запуске скачает Maven и зависимости.
-Из корня проекта выполните
+## Быстрый старт
+
+Понадобится **JDK 25**. В корне проекта выполните
 
 ```sh
-./mvnw verify
-java -jar target/rigiq-1.0.0.jar
+./mvnw spring-boot:run
 ```
 
-В Windows используйте `mvnw.cmd`. Порт по умолчанию — 8080. Чтобы сменить его,
-добавьте к команде запуска JAR параметр `--server.port=8090`.
-Остановить приложение можно сочетанием Ctrl+C.
+В PowerShell используйте `.\mvnw.cmd spring-boot:run`. При первом запуске
+Maven Wrapper скачает Maven и зависимости. База данных и Node.js не требуются.
 
-- [Диспетчерская](http://localhost:8080/) — сводка, фильтры, графики и таблица БУ.
-- [Swagger UI](http://localhost:8080/docs) — откройте операцию, нажмите **Try it out**, затем **Execute**.
-- [OpenAPI JSON](http://localhost:8080/v3/api-docs) и [YAML](http://localhost:8080/v3/api-docs.yaml).
-- [Проверка состояния](http://localhost:8080/actuator/health) возвращает `UP`.
-
-## API
-
-Все операции доступны через GET. Базовый путь — `/api/v1`.
-
-| Путь | Что возвращает |
+| Адрес | Что откроется |
 | --- | --- |
-| [`/info`](http://localhost:8080/api/v1/info) | Версии сборки и Java, режим данных, дата и размеры набора |
-| [`/dashboards`](http://localhost:8080/api/v1/dashboards) | Каталог четырёх дашбордов |
-| [`/dashboards/fleet`](http://localhost:8080/api/v1/dashboards/fleet) | Сводка парка. Фильтры `fieldId`, `stage` и `state` действуют совместно |
-| [`/dashboards/performance`](http://localhost:8080/api/v1/dashboards/performance) | Сравнение проходки БУ и парка, июньский план, баланс времени |
-| [`/dashboards/rigs/BU-23`](http://localhost:8080/api/v1/dashboards/rigs/BU-23) | Карточка БУ по `rigId` из сводки |
-| [`/dashboards/movements`](http://localhost:8080/api/v1/dashboards/movements) | Дислокация и журнал перемещений, монтажа и демонтажа |
+| [localhost:8080](http://localhost:8080/) | Сводка парка с фильтрами, графиками и таблицей |
+| [/docs](http://localhost:8080/docs) | Swagger UI с возможностью выполнить запрос |
+| [/v3/api-docs](http://localhost:8080/v3/api-docs) · [YAML](http://localhost:8080/v3/api-docs.yaml) | Спецификация OpenAPI |
+| [/actuator/health](http://localhost:8080/actuator/health) | Состояние сервиса. После запуска ожидается `UP` |
 
-### Что сверить в браузере
+В IntelliJ IDEA можно запустить [RigIqApplication](src/main/java/io/github/nickbarb/rigiq/RigIqApplication.java)
+с JDK 25. Если Maven ещё не сформировал сведения о сборке, API и Swagger покажут версию `dev`.
 
-1. На главной странице ожидаются 7 БУ, 18 140 м за июнь и 118 240 м с начала года.
-   Лидер июня — БУ-42 с 3 480 м. График начинается в июле 2025 года.
-2. Выберите «Бурение». В выборке останутся четыре БУ с проходкой 12 770 м за июнь.
-   Диаграмма состояний включает ремонт. Счётчики этапов показывают весь парк.
-3. Выберите «Северный склон» и «Монтаж». [Пустая выборка](http://localhost:8080/api/v1/dashboards/fleet?fieldId=north&stage=RIG_UP)
-   возвращает 200. Сбросьте фильтры.
-4. В Swagger UI выполните `fleet` с `stage=SKIDDING`, затем откройте карточку
-   `BU-23`. Ожидается движка на кусте 15 со скважины 301 на 302, 2 540 м за июнь.
-   Для БУ-17 проверьте остаток бурения 720 м и готовность 79,4 %.
+## Что посмотреть
+
+Весь парк прошёл **18 140 м за июнь** и **118 240 м с начала года**.
+Лидер июня — БУ-42 с результатом 3 480 м.
+
+1. Выберите этап «Бурение». В таблице останутся четыре БУ с проходкой
+   12 770 м за июнь. Счётчики «Весь парк» сохраняют исходные значения.
+2. Добавьте состояние «Ремонт». Останется БУ-78. Ремонт приостановил работу,
+   при этом этап бурения продолжается.
+3. Сбросьте фильтры и выберите «Движка». БУ-23 перемещается между скважинами
+   301 и 302 одного куста. Для сравнения, БУ-56 переезжает между кустами 3 и 7.
+
+## REST API
+
+Базовый путь — `/api/v1`. Все операции используют `GET`. Главная страница
+показывает сводку `fleet`. В Swagger UI доступны все четыре дашборда.
+
+| Путь | Ответ |
+| --- | --- |
+| [`/info`](http://localhost:8080/api/v1/info) | Версии приложения и Java, режим данных, дата среза и размеры набора |
+| [`/dashboards`](http://localhost:8080/api/v1/dashboards) | Каталог дашбордов, пути и доступные фильтры |
+| [`/dashboards/fleet`](http://localhost:8080/api/v1/dashboards/fleet) | Сводка по выбранным БУ |
+| [`/dashboards/performance`](http://localhost:8080/api/v1/dashboards/performance) | Проходка за 12 месяцев, сравнение БУ, выполнение плана и баланс времени |
+| [`/dashboards/rigs/{rigId}`](http://localhost:8080/api/v1/dashboards/rigs/BU-17) | Паспорт БУ, бригада, дислокация и ход бурения. Пример для БУ-17 |
+| [`/dashboards/movements`](http://localhost:8080/api/v1/dashboards/movements) | Дислокация БУ и журнал перемещений, монтажа и демонтажа |
+
+Сервер формирует экран за один запрос. В массиве `widgets` каждый виджет
+содержит идентификатор, тип, заголовок, положение в сетке (`layout`) и
+значения (`data`). Клиент может взять `rigId` из строк виджета `rigs` и
+запросить карточку установки.
+
+```sh
+curl -fsS 'http://localhost:8080/api/v1/dashboards/fleet?fieldId=north&stage=SKIDDING&state=OPERATING'
+curl -fsS http://localhost:8080/api/v1/dashboards/rigs/BU-23
+```
+
+Оба ответа показывают для БУ-23 проходку 2 540 м за июнь.
+У установки в пути `location` равна `null`, а `movement` содержит обе точки маршрута.
+
+### Фильтры сводки
+
+| Параметр | Значения |
+| --- | --- |
+| `fieldId` | `north`, `east`, `lake` |
+| `stage` | `DRILLING`, `RIG_UP`, `RIG_DOWN`, `SKIDDING`, `RELOCATING` |
+| `state` | `OPERATING`, `STANDBY`, `REPAIR`, `MAINTENANCE`, `EMERGENCY`, `CONSERVATION` |
+
+Условия действуют одновременно. До прибытия БУ учитывается по месторождению
+отправления. [Монтаж на Северном склоне](http://localhost:8080/api/v1/dashboards/fleet?fieldId=north&stage=RIG_UP)
+даёт `200` и пустую таблицу. Ошибочный фильтр, например `stage=REPAIR`,
+даёт `400`, неизвестная БУ — `404`. Описание ошибки приходит в формате
+`application/problem+json`.
+
+## Сборка и проверка
+
+```sh
+./mvnw clean verify && java -jar target/rigiq-1.0.0.jar
+```
+
+Команда запускает JAR после успешного прохождения JUnit, MockMvc, Checkstyle,
+Spotless и JaCoCo. Минимальное покрытие строк — 50 %. Отчёт находится в
+`target/site/jacoco/index.html`. Если порт 8080 занят, добавьте к команде
+запуска JAR `--server.port=8090`.
+
+[Сквозной HTTP-тест](src/test/java/io/github/nickbarb/rigiq/e2e/RigIqE2eIT.java)
+проверяет готовность сервиса и переходит из сводки по движке в карточку БУ-23.
+Запустите его во втором терминале при работающем приложении.
+
+```sh
+./mvnw -Pe2e verify -De2e.baseUrl=http://localhost:8080
+```
+
+### Docker
+
+[Dockerfile](Dockerfile) собирает JAR на JDK 25. В итоговом образе приложение
+работает на JRE 25 от непривилегированного пользователя.
+
+```sh
+docker build -t rigiq:local .
+docker run --rm -p 127.0.0.1:8080:8080 rigiq:local
+```
 
 ## Устройство проекта
 
-Java 25, Spring Boot MVC 4.1.2, Actuator и springdoc 3.1.0. Maven запускает
-JUnit и MockMvc, Checkstyle, Spotless и JaCoCo с порогом покрытия строк 50 %.
-Отчёт покрытия находится в `target/site/jacoco/index.html`.
+- [Spring Boot MVC](src/main/java/io/github/nickbarb/rigiq) загружает
+  [данные](src/main/resources/mocks) и [шаблоны виджетов](src/main/resources/dashboards)
+  из JAR. Проверка связей и расчёт показателей выполняются на сервере.
+- [HTML, CSS и JavaScript](src/main/resources/static) поставляются вместе с
+  приложением. Для графиков используется локальная копия Apache ECharts 6.0.0.
+- [GitHub Actions](.github/workflows/ci-cd.yml) проверяет код и зависимости,
+  собирает Docker-образ и запускает E2E до публикации в GHCR.
+  [Настройка публикации и деплоя через Ansible](ansible/README.md).
 
-- [Данные](src/main/resources/mocks) и [компоновка виджетов](src/main/resources/dashboards)
-  читаются из JAR при запуске. Показатели считаются для отобранных БУ.
-- [Страница](src/main/resources/static) использует обычный JavaScript.
-  Apache ECharts 6.0.0 и [лицензия](src/main/resources/static/vendor/echarts/LICENSE)
-  поставляются локально. Установка Node.js для сборки не требуется.
-- Для проверки на подпути добавьте `--server.servlet.context-path=/rigiq`
-  и откройте `http://localhost:8080/rigiq/`. При такой настройке прокси должен
-  сохранять префикс и пропускать статику, API, Swagger UI и его редиректы.
+## Лицензия
 
-## CI/CD
-
-[GitHub Actions](.github/workflows/ci-cd.yml) использует JDK 25 и Maven Wrapper.
-Публикуемый образ — `ghcr.io/nickbarb/rigiq`. Все действия с сервером выполняет
-только задание `deploy`.
-
-| Событие | Результат |
-| --- | --- |
-| Pull request в `main` | Проверки, сборка Docker и HTTP E2E без публикации и доступа к серверу |
-| Push в `main` | Проверки, публикация тегов `main`, `latest`, `sha-<короткий SHA>` и опциональный деплой |
-| Тег `v1.2.3` | Проверки, публикация `1.2.3`, `1.2` и `sha-<короткий SHA>`, опциональный деплой |
-| Ручной запуск | Проверки и публикация. Деплой разрешён для `main` и тегов с префиксом `v` |
-
-1. Параллельно работают Gitleaks по истории Git, CodeQL с `security-extended`,
-   Trivy по зависимостям и `./mvnw verify`. Находки Gitleaks блокируют сборку
-   образа. Trivy для зависимостей и образа сохраняет отчёт об исправимых
-   HIGH и CRITICAL. Сами находки Trivy не останавливают публикацию.
-2. [Dockerfile](Dockerfile) собирает приложение на JDK 25 и переносит JAR
-   в образ с JRE 25. Процесс работает от UID 10001. GitHub Actions проверяет
-   образ Trivy и запускает его на порту 8080 внутри runner.
-3. После `UP` на `/actuator/health` профиль Maven `e2e` запускает
-   [сквозной тест](src/test/java/io/github/nickbarb/rigiq/e2e/RigIqE2eIT.java).
-   Он читает сводку по движке и открывает карточку БУ-23 по ID из ответа.
-   Проверяет маршрут 301 → 302 и 2 540 м за июнь. Все запросы используют GET.
-   Для отдельной проверки работающего сервиса предусмотрена команда
-   `./mvnw -Pe2e verify -De2e.baseUrl=http://localhost:8080`.
-4. В GHCR отправляется образ, который прошёл E2E. Повторной сборки перед
-   публикацией нет. Для публикации используется встроенный `GITHUB_TOKEN`.
-5. [Ansible](ansible/deploy.yml) запускает контейнер `rigiq` по тегу
-   `sha-<короткий SHA>` и проверяет его состояние. Второй прогон с теми же
-   параметрами должен дать `changed=0`. Затем runner проверяет доступность
-   health, сводки, HTML, JS, CSS, Swagger UI и OpenAPI снаружи.
-
-В артефактах запуска доступны JAR, отчёты Surefire, Failsafe, JaCoCo,
-Checkstyle, SARIF и журналы контейнера и Ansible. Срок хранения — 14 дней.
-После push в `main` отдельное задание обновляет `coverage.json` в ветке `badges`.
-
-### Подключение сервера
-
-Серверу нужны Docker Engine, Python 3 и SSH-пользователь с доступом к Docker.
-Порт приложения должен быть свободен. Если Task Tracker занимает 8080,
-для RigIQ укажите другой `APP_PORT`. Внутри контейнера всегда используется 8080.
-
-Для RigIQ откройте **Settings → Secrets and variables → Actions**.
-Проверьте доступность секретов в этом репозитории или в окружении `production`.
-Имена совпадают с настройками Task Tracker.
-
-| Secret | Содержимое |
-| --- | --- |
-| `DEPLOY_HOST` | IP или DNS-имя сервера без схемы и порта |
-| `DEPLOY_USER` | Пользователь SSH |
-| `DEPLOY_PORT` | Порт SSH, по умолчанию 22 |
-| `DEPLOY_SSH_KEY` | Приватный ключ SSH с переводами строк |
-| `DEPLOY_KNOWN_HOSTS` | Рекомендуемая проверенная запись known_hosts для этого сервера. Без неё используется ssh-keyscan при подключении |
-
-| Переменная репозитория | Назначение |
-| --- | --- |
-| `DEPLOY_ENABLED` | Только значение `true` включает деплой |
-| `APP_PORT` | Порт RigIQ на сервере, по умолчанию 8080 |
-| `APP_BASE_URL` | Необязательный внешний адрес проверки через существующий прокси. По умолчанию `http://<DEPLOY_HOST>:<APP_PORT>` |
-
-Для первого запуска оставьте `DEPLOY_ENABLED` выключенным. После публикации
-проверьте, что пользователь деплоя может скачать образ. Для закрытого
-пакета заранее выполните `docker login ghcr.io` на сервере от этого
-пользователя с правом чтения пакета. Затем включите `DEPLOY_ENABLED`
-и запустите **Actions → CI/CD → Run workflow** для `main`.
-
-При использовании Traefik направьте существующий маршрут на порт RigIQ
-и укажите публичный адрес в `APP_BASE_URL`. Эта переменная меняет адрес
-внешней проверки. Сам Traefik и правила маршрутизации playbook не настраивает.
-
-Для ручного запуска скопируйте [пример inventory](ansible/inventory.example.ini)
-в `ansible/inventory.ini`, замените заглушки и выберите существующий тег образа.
-
-```sh
-ansible-playbook -i ansible/inventory.ini ansible/deploy.yml \
-  -e 'image=ghcr.io/nickbarb/rigiq:sha-<короткий-SHA>' -e app_port=8080
-```
-
-Файл `ansible/inventory.ini` исключён из Git. Смена образа или порта
-пересоздаёт контейнер `rigiq` с кратким перерывом в работе.
+Код RigIQ распространяется по [MIT](LICENSE). Для Apache ECharts и компонентов
+библиотеки сохранены [лицензия](src/main/resources/static/vendor/echarts/LICENSE),
+[NOTICE](src/main/resources/static/vendor/echarts/NOTICE) и
+[лицензия D3](src/main/resources/static/vendor/echarts/LICENSE-d3).
