@@ -1,41 +1,115 @@
 name: CI/CD
 
-# Триггеры:
-#  push в main или тег v*.*.* -> полный пайплайн: безопасность, тесты, образ, публикация, деплой
-#  pull_request в main        -> безопасность, unit-тесты, сборка образа и E2E (без публикации и деплоя)
-#  workflow_dispatch          -> ручной запуск полного пайплайна (например, повторный деплой)
 on:
   push:
-    branches: [main]
-    tags: ['v*.*.*']
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
+
+# Только push в main публикует проверенный образ и запускает Ansible.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
-# Новый запуск в той же ветке отменяет предыдущий только для pull request:
-# публикацию образа и деплой на main прерывать нельзя.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 env:
   JAVA_VERSION: '25'
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  # ============================================================================
-  # 1. Поиск секретов в репозитории и истории коммитов (Gitleaks)
-  # ============================================================================
-  secrets-scan:
-    name: Security / Secret scanning (Gitleaks)
+  sast:
+    name: SAST (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK with Maven cache
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+
+      - name: Build project for CodeQL
+        run: ./mvnw -B -ntp -DskipTests package
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:java-kotlin
+          output: codeql-results
+
+      - name: Upload CodeQL report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: security-codeql
+          path: codeql-results/*.sarif
+          if-no-files-found: ignore
+          retention-days: 14
+
+  sca:
+    name: SCA (Trivy filesystem)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Scan Maven dependencies with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          format: sarif
+          output: trivy-fs.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Upload Trivy filesystem SARIF
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+      - name: Upload Trivy filesystem report artifact
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-fs-report
+          path: trivy-fs.sarif
+          if-no-files-found: warn
+
+  secrets:
+    name: Secrets scan (Gitleaks)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -96,116 +170,8 @@ jobs:
           path: gitleaks.sarif
           retention-days: 14
 
-  # ============================================================================
-  # 2. SAST: статический анализ исходного кода (CodeQL, Java)
-  # ============================================================================
-  sast-codeql:
-    name: Security / SAST (CodeQL)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up JDK with Maven cache
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
-        with:
-          languages: java-kotlin
-          build-mode: manual
-          queries: security-extended
-
-      - name: Build project for CodeQL
-        run: ./mvnw -B -ntp -DskipTests package
-
-      - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@v4
-        with:
-          category: /language:java-kotlin
-          output: codeql-results
-
-      - name: Upload CodeQL report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: security-codeql
-          path: codeql-results/*.sarif
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # ============================================================================
-  # 3. SCA: анализ зависимостей на уязвимости (Trivy, fs scan)
-  # ============================================================================
-  sca-trivy:
-    name: Security / SCA (Trivy fs)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-      security-events: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Scan dependencies with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln
-          format: sarif
-          output: trivy-sca.sarif
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '0'
-
-      - name: Publish scan summary
-        if: always()
-        run: |
-          {
-            echo "### Dependency scan (Trivy SCA)"
-            if [ -f trivy-sca.sarif ]; then
-              echo "Findings (HIGH/CRITICAL, fixable): $(jq '[.runs[]?.results[]?] | length' trivy-sca.sarif)"
-            else
-              echo "SARIF report was not produced"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload Trivy SCA SARIF to code scanning
-        if: always() && hashFiles('trivy-sca.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-sca.sarif
-          category: trivy-sca
-
-      - name: Upload Trivy SCA report
-        if: always() && hashFiles('trivy-sca.sarif') != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: security-sca-trivy
-          path: trivy-sca.sarif
-          retention-days: 14
-
-  # ============================================================================
-  # 4. Сборка и unit-тесты (Maven, Surefire)
-  # ============================================================================
-  build-and-test:
-    name: Maven / Tests, Checkstyle, Spotless and JaCoCo
+  test:
+    name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -254,23 +220,20 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # ============================================================================
-  # 5. Docker-образ (multistage): сборка, сканирование, E2E-тесты, публикация в GHCR
-  # ============================================================================
-  docker:
-    name: Docker / Build, E2E & publish (GHCR)
-    needs: [secrets-scan, sast-codeql, sca-trivy, build-and-test]
+  build:
+    # Имя job должно совпадать с обязательной проверкой Build image в ruleset ветки main.
+    name: Build image
     runs-on: ubuntu-latest
+    needs: [sast, sca, secrets, test]
     timeout-minutes: 25
     outputs:
-      image: ${{ steps.image.outputs.ref }}
+      image: ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
     permissions:
       contents: read
       packages: write
-      actions: read
       security-events: write
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -282,81 +245,39 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
+      - name: Compute image name and version tag
+        id: vars
+        run: |
+          repo="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/$repo" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Extract Docker metadata (tags and labels)
+      - name: Docker metadata
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          flavor: latest=false
+          images: ${{ steps.vars.outputs.image }}
           tags: |
-            type=sha,format=short
-            type=ref,event=branch
-            type=ref,event=pr
+            type=raw,value=${{ steps.vars.outputs.tag }}
             type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
 
-      - name: Build Docker image (multistage Dockerfile)
-        id: build
+      - name: Build image (loaded locally for E2E)
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./Dockerfile
-          push: false
           load: true
+          push: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Resolve local image reference
-        id: image
-        env:
-          TAGS: ${{ steps.meta.outputs.tags }}
-        run: |
-          ref="$(grep -E ':sha-[0-9a-f]+$' <<< "$TAGS")"
-          docker image inspect "$ref" --format '{{.Id}}'
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-
-      - name: Scan the local image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: image
-          scanners: vuln
-          image-ref: ${{ steps.image.outputs.ref }}
-          format: sarif
-          output: trivy-image.sarif
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '0'
-
-      - name: Upload Trivy image SARIF to code scanning
-        if: always() && hashFiles('trivy-image.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-image.sarif
-          category: trivy-image
-
-      - name: Upload Trivy image report
-        if: always() && hashFiles('trivy-image.sarif') != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: security-trivy-image
-          path: trivy-image.sarif
-          retention-days: 14
-
-      - name: Publish image scan summary
-        if: always() && hashFiles('trivy-image.sarif') != ''
-        run: |
-          count="$(jq '[.runs[]?.results[]?] | length' trivy-image.sarif)"
-          echo "### Trivy image findings (fixable HIGH/CRITICAL) — $count" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Start application container for E2E tests
         env:
-          IMAGE_REF: ${{ steps.image.outputs.ref }}
+          IMAGE_REF: ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
         run: |
           docker run -d --name rigiq-e2e -p 127.0.0.1:8080:8080 "$IMAGE_REF"
           for attempt in $(seq 1 30); do
@@ -400,16 +321,43 @@ jobs:
         if: always()
         run: docker rm -f rigiq-e2e || true
 
-      - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request'
+      - name: Scan built image with Trivy (informational)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          scanners: vuln
+          image-ref: ${{ steps.vars.outputs.image }}:${{ steps.vars.outputs.tag }}
+          format: sarif
+          output: trivy-image.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Upload Trivy image SARIF
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: Upload Trivy image report artifact
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-image-report
+          path: trivy-image.sarif
+          if-no-files-found: warn
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push image and tags to GitHub Container Registry
-        if: github.event_name != 'pull_request'
+      - name: Publish image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
@@ -418,42 +366,32 @@ jobs:
             echo "Pushing ${tag}"
             docker push "${tag}"
           done <<< "$TAGS"
-          {
-            echo "### Published image"
-            echo '```'
-            echo "$TAGS"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
-  # ============================================================================
-  # 6. Деплой опубликованного образа на удалённый сервер через Ansible
-  #    Включается переменной репозитория DEPLOY_ENABLED=true и секретами
-  #    DEPLOY_HOST / DEPLOY_USER / DEPLOY_PORT / DEPLOY_SSH_KEY.
-  # ============================================================================
   deploy:
-    name: Deploy / Ansible to remote host
-    needs: [docker]
-    if: >-
-      vars.DEPLOY_ENABLED == 'true'
-      && github.event_name != 'pull_request'
-      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    name: Deploy via Ansible
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production
-    concurrency:
-      group: rigiq-production
-      cancel-in-progress: false
+    timeout-minutes: 20
     env:
-      IMAGE: ${{ needs.docker.outputs.image }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-      APP_PORT: ${{ vars.APP_PORT || '8080' }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      APP_PROJECT_NAME: ${{ vars.APP_PROJECT_NAME || 'rigiq' }}
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Set up JDK with Maven cache (for E2E tests)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
 
       - name: Install Ansible
         run: |
@@ -462,66 +400,71 @@ jobs:
           echo "$RUNNER_TEMP/ansible/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/ansible/bin/ansible-playbook" --version
 
-      - name: Configure SSH access for Ansible
+      - name: Configure SSH access
         env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          : "${DEPLOY_HOST:?Missing DEPLOY_HOST}" "${DEPLOY_USER:?Missing DEPLOY_USER}"
-          : "${DEPLOY_SSH_KEY:?Missing DEPLOY_SSH_KEY}" "${IMAGE:?Missing image reference}"
-          umask 077
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          if [[ -n "$DEPLOY_KNOWN_HOSTS" ]]; then
-            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" > ~/.ssh/known_hosts
+          : "${SSH_HOST:?Missing SSH_HOST}" "${SSH_USER:?Missing SSH_USER}"
+          : "${SSH_PRIVATE_KEY:?Missing SSH_PRIVATE_KEY}" "${APP_DOMAIN:?Missing APP_DOMAIN}"
+          port="${SSH_PORT:-22}"
+          if ! [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ &&
+                  "$SSH_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9._-]*$ &&
+                  "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]]; then
+            echo "::error::Invalid SSH_HOST, SSH_USER or SSH_PORT"
+            exit 1
           fi
-
-      - name: Deploy RigIQ and check idempotency
-        run: |
-          for pass in 1 2; do
-            ansible-playbook -i "${DEPLOY_HOST}," ansible/deploy.yml \
-              --private-key ~/.ssh/deploy_key \
-              -u "$DEPLOY_USER" \
-              -e "ansible_port=${DEPLOY_PORT:-22}" \
-              -e "image=${IMAGE}" \
-              -e "app_port=${APP_PORT}" 2>&1 |
-              python3 -u -c '
-          import os, sys
-          for line in sys.stdin:
-              print(line.replace(os.environ["DEPLOY_HOST"], "***"), end="")
-          ' | tee "ansible-deploy-$pass.log"
-          done
-
-          RECAP="$(grep -E 'changed=[0-9]+' ansible-deploy-2.log | tail -n 1)"
-          echo "Second run recap: ${RECAP}"
-          {
-            echo "### Ansible idempotency check (second run with the same parameters)"
-            echo '```'
-            echo "${RECAP}"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          if ! echo "${RECAP}" | grep -q 'changed=0'; then
-            echo "::error::Ansible playbook is not idempotent: ${RECAP}"
+          if ! [[ "$APP_DOMAIN" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ &&
+                  "$APP_PROJECT_NAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+            echo "::error::Invalid APP_DOMAIN or APP_PROJECT_NAME"
             exit 1
           fi
 
-      - name: Show running container on the remote host
-        run: |
-          ansible -i "${DEPLOY_HOST}," all -m ansible.builtin.command \
-            -a "docker ps --filter name=rigiq" \
-            --private-key ~/.ssh/deploy_key \
-            -u "$DEPLOY_USER" \
-            -e "ansible_port=${DEPLOY_PORT:-22}"
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/deploy_key"
+          ssh-keygen -y -P "" -f "$RUNNER_TEMP/deploy_key" >/dev/null
+          if [[ -n "$SSH_KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          else
+            ssh-keyscan -T 10 -p "$port" -H "$SSH_HOST" > "$HOME/.ssh/known_hosts"
+          fi
 
-      - name: Verify deployed RigIQ over HTTP
+          cat > "$RUNNER_TEMP/inventory.ini" <<EOF
+          [rigiq]
+          rigiq_server ansible_host=${SSH_HOST} ansible_user=${SSH_USER} ansible_port=${port} ansible_python_interpreter=auto_silent
+          EOF
+
+      - name: Deploy with Ansible and verify idempotency
         env:
-          APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_IMAGE: ${{ needs.build.outputs.image }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
         run: |
-          base="${APP_BASE_URL:-http://${DEPLOY_HOST}:${APP_PORT}}"
-          base="${base%/}"
+          for pass in deploy rerun; do
+            ansible-playbook -i "$RUNNER_TEMP/inventory.ini" \
+              --private-key "$RUNNER_TEMP/deploy_key" ansible/deploy.yml \
+              -e "app_project_name=$APP_PROJECT_NAME" \
+              -e "app_image=$APP_IMAGE" \
+              -e "registry_username=$GITHUB_ACTOR" 2>&1 |
+              python3 -u -c '
+          import os, sys
+          for line in sys.stdin:
+              print(line.replace(os.environ["SSH_HOST"], "***").replace(os.environ["SSH_USER"], "***"), end="")
+          ' | tee "ansible-$pass.log"
+          done
+          if ! grep -Eq ' +: +ok=[0-9]+ +changed=0 +unreachable=0 +failed=0' ansible-rerun.log; then
+            echo "::error::Expected changed=0 on the second Ansible run"
+            exit 1
+          fi
+
+      - name: Verify deployed RigIQ through public domain
+        run: |
+          base="https://${APP_DOMAIN}"
           curl -fsS --retry 12 --retry-delay 5 --retry-connrefused --max-time 10 "$base/actuator/health" |
             jq -e '.status == "UP"'
           curl -fsS --max-time 10 "$base/api/v1/dashboards/fleet" |
@@ -533,86 +476,21 @@ jobs:
           curl -fsS --max-time 10 "$base/v3/api-docs" |
             jq -e '.info.title == "RigIQ" and (.paths | has("/api/v1/dashboards/fleet"))'
           echo '### RigIQ health, fleet, homepage and Swagger checks passed' >> "$GITHUB_STEP_SUMMARY"
+          ./mvnw -B -ntp -Pe2e verify -De2e.baseUrl="$base" | tee deployed-e2e-report.txt
 
-      - name: Remove deployment key
+      - name: Remove temporary SSH credentials
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: rm -f "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/inventory.ini"
 
-      - name: Upload Ansible deployment logs
+      - name: Upload deployment reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: deploy-logs-${{ github.sha }}
-          path: ansible-deploy-*.log
+          name: deploy-reports
+          path: |
+            ansible-deploy.log
+            ansible-rerun.log
+            deployed-e2e-report.txt
+            target/failsafe-reports/
           if-no-files-found: warn
           retention-days: 14
-
-  coverage-badge:
-    name: Update coverage badge
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    concurrency:
-      group: coverage-badge
-      cancel-in-progress: false
-    steps:
-      - name: Check out verified commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Download verified coverage report
-        uses: actions/download-artifact@v4
-        with:
-          name: test-and-coverage-reports
-          path: target
-
-      - name: Generate Shields.io endpoint
-        run: |
-          LC_ALL=C awk -F, '
-            NR == 1 {
-              validHeader = ($8 == "LINE_MISSED" && $9 == "LINE_COVERED")
-              next
-            }
-            {
-              if ($8 !~ /^[0-9]+$/ || $9 !~ /^[0-9]+$/) invalid = 1
-              missed += $8
-              covered += $9
-            }
-            END {
-              if (!validHeader || invalid || missed + covered == 0) {
-                print "Invalid or empty JaCoCo line coverage report" > "/dev/stderr"
-                exit 1
-              }
-              percent = 100 * covered / (missed + covered)
-              color = percent >= 80 ? "brightgreen" : percent >= 60 ? "yellowgreen" : percent >= 50 ? "yellow" : "red"
-              printf "{\"schemaVersion\":1,\"label\":\"coverage\",\"message\":\"%.2f%%\",\"color\":\"%s\"}\n", percent, color
-            }
-          ' target/site/jacoco/jacoco.csv > "$RUNNER_TEMP/coverage.json"
-
-      - name: Publish endpoint to badges branch
-        run: |
-          git fetch origin main
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-            echo 'A newer commit is on main; its CI run will update the badge.'
-            exit 0
-          fi
-          git ls-remote --heads origin badges > "$RUNNER_TEMP/badges-ref"
-          if [ -s "$RUNNER_TEMP/badges-ref" ]; then
-            git fetch origin badges
-            git switch --create badges FETCH_HEAD
-          else
-            git switch --orphan badges
-          fi
-          cp "$RUNNER_TEMP/coverage.json" coverage.json
-          git add coverage.json
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: update coverage badge'
-          git push origin HEAD:badges

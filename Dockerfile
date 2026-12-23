@@ -9,6 +9,9 @@ COPY src/main/ src/main/
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -DskipTests package
 
 FROM eclipse-temurin:25-jre AS runtime
+# Ansible checks /actuator/health from inside the container on the proxy network.
+RUN command -v curl || (apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*)
 WORKDIR /app
 COPY --from=build /workspace/target/rigiq-*.jar /app/app.jar
 USER 10001:10001

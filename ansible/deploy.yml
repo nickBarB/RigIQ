@@ -1,117 +1,94 @@
 ---
-# GitHub Actions передаёт image с тегом проверенного коммита и порт app_port.
-# Используются только модули ansible.builtin и Docker CLI.
-# Второй запуск с теми же параметрами должен завершиться с changed=0.
-- name: Deploy RigIQ container
-  hosts: all
+- name: Deploy RigIQ via Docker Compose
+  hosts: rigiq
   gather_facts: false
+  become: false
 
   vars:
-    app_name: rigiq
-    container_port: 8080
-    app_port: 8080
-
-  environment:
-    # Неинтерактивная SSH-сессия может иметь урезанный PATH — задаём его явно.
-    PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
+    app_project_name: rigiq
+    app_service_name: "{{ app_project_name }}-app"
+    app_dir: "/opt/apps/{{ app_project_name }}"
 
   tasks:
-    - name: Require a release image and a valid host port
+    - name: Require a project name and a verified GHCR image
       ansible.builtin.assert:
         that:
-          - image is defined and image | length > 0
-          - app_port | string is match('^[0-9]+$')
-          - 0 < app_port | int <= 65535
+          - app_project_name is match('^[a-z0-9][a-z0-9_-]*$')
+          - app_image is defined and app_image is match('^ghcr[.]io/[a-z0-9._-]+/[a-z0-9._-]+:sha-[0-9a-f]{7}$')
 
-    - name: Check that Docker Engine is reachable
-      ansible.builtin.command:
-        argv: [docker, ps, --quiet]
+    - name: Check the existing reverse proxy network
+      ansible.builtin.command: docker network inspect proxy
       changed_when: false
 
-    - name: Inspect existing container
-      ansible.builtin.command:
-        argv: [docker, container, inspect, "{{ app_name }}"]
-      register: container_inspect
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+
+    - name: Render Compose project
+      ansible.builtin.template:
+        src: compose.yml.j2
+        dest: "{{ app_dir }}/compose.yml"
+        mode: "0644"
+
+    # Не перезаписываем ~/.docker/config.json пользователя на сервере.
+    - name: Create temporary Docker configuration directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: rigiq-docker-
+      register: docker_config
       changed_when: false
-      failed_when: container_inspect.rc != 0 and 'No such' not in container_inspect.stderr
 
-    - name: Check whether the image is already present locally
+    - name: Pull the tested image with temporary credentials
+      environment:
+        DOCKER_CONFIG: "{{ docker_config.path }}"
+      block:
+        - name: Log in to GHCR
+          ansible.builtin.command:
+            argv: [docker, login, ghcr.io, --username, "{{ registry_username }}", --password-stdin]
+            stdin: "{{ lookup('ansible.builtin.env', 'GHCR_TOKEN') }}"
+          no_log: true
+          changed_when: false
+          when: lookup('ansible.builtin.env', 'GHCR_TOKEN') | length > 0
+
+        - name: Pull release from GHCR
+          ansible.builtin.command:
+            argv: [docker, pull, "{{ app_image }}"]
+          register: image_pull
+          changed_when: "'Downloaded newer image' in image_pull.stdout"
+      always:
+        - name: Remove temporary registry credentials
+          ansible.builtin.file:
+            path: "{{ docker_config.path }}"
+            state: absent
+          changed_when: false
+
+    - name: Apply Compose project
       ansible.builtin.command:
-        argv: [docker, image, inspect, "{{ image }}"]
-      register: image_inspect
-      changed_when: false
-      failed_when: image_inspect.rc != 0 and 'No such' not in image_inspect.stderr
+        cmd: docker compose -f compose.yml up -d --pull never --remove-orphans
+        chdir: "{{ app_dir }}"
+      register: compose_up
+      changed_when: >-
+        (compose_up.stdout ~ compose_up.stderr) is search('Created|Recreated|Started|Removed')
 
-    - name: Pull image from the registry
+    - name: Wait for RigIQ inside the container
       ansible.builtin.command:
-        argv: [docker, pull, "{{ image }}"]
-      when: image_inspect.rc != 0
-      changed_when: true
-
-    - name: Read current container state
-      ansible.builtin.set_fact:
-        container_exists: "{{ container_inspect.rc == 0 }}"
-        current_image: >-
-          {{ (container_inspect.stdout | from_json)[0].Config.Image
-             if container_inspect.rc == 0 else '' }}
-        current_running: >-
-          {{ (container_inspect.stdout | from_json)[0].State.Running
-             if container_inspect.rc == 0 else false }}
-        current_ports: >-
-          {{ ((container_inspect.stdout | from_json)[0].HostConfig.PortBindings | default({}, true))
-             if container_inspect.rc == 0 else {} }}
-
-    - name: Decide whether the container has to be recreated
-      ansible.builtin.set_fact:
-        recreate: >-
-          {{ (not container_exists)
-             or (current_image != image)
-             or (not (current_running | bool))
-             or ((app_port | string) not in
-                 (current_ports.get(container_port ~ '/tcp', [])
-                  | map(attribute='HostPort') | list)) }}
-
-    - name: Remove outdated container
-      ansible.builtin.command:
-        argv: [docker, rm, --force, "{{ app_name }}"]
-      when: container_exists and recreate
-      changed_when: true
-
-    - name: Start container from the published image
-      ansible.builtin.command:
+        chdir: "{{ app_dir }}"
         argv:
           - docker
-          - run
-          - --detach
-          - --name
-          - "{{ app_name }}"
-          - --restart
-          - unless-stopped
-          - --publish
-          - "{{ app_port }}:{{ container_port }}"
-          - "{{ image }}"
-      when: recreate
-      changed_when: true
-
-    - name: Wait until the application reports healthy
-      ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ app_port }}/actuator/health"
-        status_code: 200
-        return_content: true
-        use_proxy: false
-        timeout: 2
+          - compose
+          - -f
+          - compose.yml
+          - exec
+          - -T
+          - "{{ app_service_name }}"
+          - curl
+          - -fsS
+          - --max-time
+          - "2"
+          - http://127.0.0.1:8080/actuator/health
       register: health
-      until: health.status == 200 and (health.content | from_json).status == 'UP'
+      until: health.rc == 0 and (health.stdout | from_json).status == 'UP'
       retries: 30
       delay: 2
-
-    - name: Verify the service behind the published port
-      ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ app_port }}/api/v1/info"
-        use_proxy: false
-      register: info
-      failed_when: info.status != 200 or info.json.application != 'RigIQ' or info.json.rigsCount != 7
-
-    - name: Report deployment result
-      ansible.builtin.debug:
-        msg: "{{ app_name }} running {{ image }} on port {{ app_port }} (recreated: {{ recreate }})"
+      changed_when: false

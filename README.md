@@ -100,6 +100,8 @@ Spotless и JaCoCo. Минимальное покрытие строк — 50 %.
 [Сквозной HTTP-тест](src/test/java/io/github/nickbarb/rigiq/e2e/RigIqE2eIT.java)
 проверяет готовность сервиса и переходит из сводки по движке в карточку БУ-23.
 Запустите его во втором терминале при работающем приложении.
+Для этой проверки запустите сервис через `./mvnw spring-boot:run` или из
+копии JAR вне `target/`. Во время `verify` Maven пересобирает JAR в `target/`.
 
 ```sh
 ./mvnw -Pe2e verify -De2e.baseUrl=http://localhost:8080
@@ -115,6 +117,14 @@ docker build -t rigiq:local .
 docker run --rm -p 127.0.0.1:8080:8080 rigiq:local
 ```
 
+## CI/CD
+
+[GitHub Actions](.github/workflows/ci-cd.yml) выполняет проверки безопасности,
+тесты Maven, сборку образа и E2E для push и pull request в `main` и `dev`,
+а также при ручном запуске. Только push в `main` публикует проверенный образ
+в GHCR и запускает Ansible. Перед первым релизом
+[настройте домен, SSH и сеть `proxy`](ansible/README.md).
+
 ## Устройство проекта
 
 - [Spring Boot MVC](src/main/java/io/github/nickbarb/rigiq) загружает
@@ -122,9 +132,6 @@ docker run --rm -p 127.0.0.1:8080:8080 rigiq:local
   из JAR. Проверка связей и расчёт показателей выполняются на сервере.
 - [HTML, CSS и JavaScript](src/main/resources/static) поставляются вместе с
   приложением. Для графиков используется локальная копия Apache ECharts 6.0.0.
-- [GitHub Actions](.github/workflows/ci-cd.yml) проверяет код и зависимости,
-  собирает Docker-образ и запускает E2E до публикации в GHCR.
-  [Настройка публикации и деплоя через Ansible](ansible/README.md).
 
 ## Лицензия
 
