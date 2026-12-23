@@ -1,0 +1,30 @@
+{
+  "id": "performance",
+  "title": "Аналитика проходки",
+  "widgets": [
+    {
+      "id": "meters",
+      "type": "metric",
+      "title": "Проходка парка",
+      "layout": { "x": 0, "y": 0, "w": 12, "h": 1 }
+    },
+    {
+      "id": "monthly-drilling",
+      "type": "bar",
+      "title": "Проходка по месяцам",
+      "layout": { "x": 0, "y": 1, "w": 8, "h": 4 }
+    },
+    {
+      "id": "time-balance",
+      "type": "donut",
+      "title": "Баланс времени за июнь",
+      "layout": { "x": 8, "y": 1, "w": 4, "h": 4 }
+    },
+    {
+      "id": "rigs",
+      "type": "rig_table",
+      "title": "Показатели по БУ",
+      "layout": { "x": 0, "y": 5, "w": 12, "h": 5 }
+    }
+  ]
+}

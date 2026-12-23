@@ -1,0 +1,84 @@
+[
+  {
+    "id": "down-31",
+    "rigId": "BU-31",
+    "stage": "RIG_DOWN",
+    "startedAt": "2026-06-16T08:00:00+05:00",
+    "endedAt": "2026-06-18T08:00:00+05:00",
+    "site": {
+      "wellId": "east-11-151"
+    }
+  },
+  {
+    "id": "move-31",
+    "rigId": "BU-31",
+    "stage": "RELOCATING",
+    "startedAt": "2026-06-18T08:00:00+05:00",
+    "endedAt": "2026-06-22T06:00:00+05:00",
+    "from": {
+      "wellId": "east-11-151"
+    },
+    "to": {
+      "wellId": "east-8-117"
+    }
+  },
+  {
+    "id": "up-31",
+    "rigId": "BU-31",
+    "stage": "RIG_UP",
+    "startedAt": "2026-06-22T06:00:00+05:00",
+    "endedAt": null,
+    "site": {
+      "wellId": "east-8-117"
+    }
+  },
+  {
+    "id": "skid-23",
+    "rigId": "BU-23",
+    "stage": "SKIDDING",
+    "startedAt": "2026-06-14T07:00:00+05:00",
+    "endedAt": "2026-06-14T13:00:00+05:00",
+    "from": {
+      "wellId": "north-15-300"
+    },
+    "to": {
+      "wellId": "north-15-301"
+    }
+  },
+  {
+    "id": "move-23",
+    "rigId": "BU-23",
+    "stage": "SKIDDING",
+    "startedAt": "2026-06-30T06:00:00+05:00",
+    "endedAt": null,
+    "from": {
+      "wellId": "north-15-301"
+    },
+    "to": {
+      "wellId": "north-15-302"
+    }
+  },
+  {
+    "id": "down-56",
+    "rigId": "BU-56",
+    "stage": "RIG_DOWN",
+    "startedAt": "2026-06-21T06:00:00+05:00",
+    "endedAt": "2026-06-26T08:00:00+05:00",
+    "site": {
+      "wellId": "lake-3-52"
+    }
+  },
+  {
+    "id": "move-56",
+    "rigId": "BU-56",
+    "stage": "RELOCATING",
+    "startedAt": "2026-06-26T08:00:00+05:00",
+    "endedAt": null,
+    "from": {
+      "wellId": "lake-3-52"
+    },
+    "to": {
+      "wellId": "lake-7-91"
+    }
+  }
+]

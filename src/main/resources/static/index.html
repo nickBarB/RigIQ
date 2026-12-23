@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>RigIQ · Диспетчерская бурового парка</title>
+    <link rel="icon" href="./rig.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./vendor/echarts/echarts.min.js"></script>
+    <script defer src="./app.js"></script>
+</head>
+<body>
+<header>
+    <div class="wrap mast">
+        <div class="brand"><img width="34" height="36" src="./rig.svg" alt="">Rig<span>IQ</span></div>
+        <span class="mode">Демоданные</span>
+        <a href="./docs">Swagger UI <span aria-hidden="true">↗</span></a>
+    </div>
+</header>
+<main class="wrap">
+    <div class="heading">
+        <h1>Диспетчерская бурового парка</h1>
+        <time id="date"></time>
+    </div>
+    <form id="filters" hidden>
+        <label>Месторождение<select name="fieldId"></select></label>
+        <label>Этап работ<select name="stage"></select></label>
+        <label>Состояние БУ<select name="state"></select></label>
+        <button type="reset">Сбросить</button>
+    </form>
+    <div id="loading" role="status">Загрузка сводки…</div>
+    <div id="error" role="alert" hidden>
+        Не удалось загрузить сводку. <button id="retry" type="button">Повторить</button>
+    </div>
+    <div id="dashboard"></div>
+    <noscript>Для отображения сводки включите JavaScript.</noscript>
+</main>
+</body>
+</html>

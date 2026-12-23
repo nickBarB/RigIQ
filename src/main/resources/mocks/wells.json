@@ -1,0 +1,176 @@
+[
+  {
+    "id": "north-9-170",
+    "padId": "north-9",
+    "number": "170",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "north-9-171",
+    "padId": "north-9",
+    "number": "171",
+    "targetDepthM": 3550,
+    "progress": {
+      "currentDepthM": 2130,
+      "dailyMeters": 0,
+      "startedOn": "2026-06-15",
+      "plannedEndOn": "2026-07-12"
+    }
+  },
+  {
+    "id": "north-9-172",
+    "padId": "north-9",
+    "number": "172",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "north-12-213",
+    "padId": "north-12",
+    "number": "213",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "north-12-214",
+    "padId": "north-12",
+    "number": "214",
+    "targetDepthM": 3500,
+    "progress": {
+      "currentDepthM": 2780,
+      "dailyMeters": 186,
+      "startedOn": "2026-06-12",
+      "plannedEndOn": "2026-07-05"
+    }
+  },
+  {
+    "id": "north-12-215",
+    "padId": "north-12",
+    "number": "215",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "north-15-300",
+    "padId": "north-15",
+    "number": "300",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "north-15-301",
+    "padId": "north-15",
+    "number": "301",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "north-15-302",
+    "padId": "north-15",
+    "number": "302",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "north-20-380",
+    "padId": "north-20",
+    "number": "380",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "north-20-381",
+    "padId": "north-20",
+    "number": "381",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "east-6-102",
+    "padId": "east-6",
+    "number": "102",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "east-6-103",
+    "padId": "east-6",
+    "number": "103",
+    "targetDepthM": 3550,
+    "progress": {
+      "currentDepthM": 2210,
+      "dailyMeters": 179,
+      "startedOn": "2026-06-18",
+      "plannedEndOn": "2026-07-09"
+    }
+  },
+  {
+    "id": "east-6-104",
+    "padId": "east-6",
+    "number": "104",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "east-8-116",
+    "padId": "east-8",
+    "number": "116",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "east-8-117",
+    "padId": "east-8",
+    "number": "117",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "east-11-150",
+    "padId": "east-11",
+    "number": "150",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "east-11-151",
+    "padId": "east-11",
+    "number": "151",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "lake-2-35",
+    "padId": "lake-2",
+    "number": "35",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "lake-2-36",
+    "padId": "lake-2",
+    "number": "36",
+    "targetDepthM": 3500,
+    "progress": {
+      "currentDepthM": 3020,
+      "dailyMeters": 141,
+      "startedOn": "2026-06-10",
+      "plannedEndOn": "2026-07-04"
+    }
+  },
+  {
+    "id": "lake-2-37",
+    "padId": "lake-2",
+    "number": "37",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "lake-3-51",
+    "padId": "lake-3",
+    "number": "51",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "lake-3-52",
+    "padId": "lake-3",
+    "number": "52",
+    "targetDepthM": 3500
+  },
+  {
+    "id": "lake-7-91",
+    "padId": "lake-7",
+    "number": "91",
+    "targetDepthM": 3550
+  },
+  {
+    "id": "lake-7-92",
+    "padId": "lake-7",
+    "number": "92",
+    "targetDepthM": 3500
+  }
+]

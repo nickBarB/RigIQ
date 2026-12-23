@@ -1,0 +1,30 @@
+{
+  "id": "rig",
+  "title": "Карточка БУ",
+  "widgets": [
+    {
+      "id": "position",
+      "type": "rig_card",
+      "title": "Буровая установка",
+      "layout": { "x": 0, "y": 0, "w": 6, "h": 3 }
+    },
+    {
+      "id": "meters",
+      "type": "metric",
+      "title": "Проходка",
+      "layout": { "x": 6, "y": 0, "w": 6, "h": 3 }
+    },
+    {
+      "id": "monthly-drilling",
+      "type": "bar",
+      "title": "Проходка по месяцам",
+      "layout": { "x": 0, "y": 3, "w": 8, "h": 4 }
+    },
+    {
+      "id": "time-balance",
+      "type": "donut",
+      "title": "Баланс времени за июнь",
+      "layout": { "x": 8, "y": 3, "w": 4, "h": 4 }
+    }
+  ]
+}
