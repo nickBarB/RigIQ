@@ -1,5 +1,6 @@
 package io.github.nickbarb.rigiq.api;
 
+import io.github.nickbarb.rigiq.RigIqApplication.ApplicationMetadata;
 import io.github.nickbarb.rigiq.api.dto.Dashboard;
 import io.github.nickbarb.rigiq.service.DashboardService;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -10,7 +11,6 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,8 +20,8 @@ import java.util.Set;
 @Configuration(proxyBeanMethods = false)
 class OpenApiConfiguration {
     @Bean
-    OpenAPI openApi(BuildProperties build) {
-        return new OpenAPI().info(new Info().title(build.getName()).version(build.getVersion())
+    OpenAPI openApi(ApplicationMetadata metadata) {
+        return new OpenAPI().info(new Info().title(metadata.name()).version(metadata.version())
                 .description("Мониторинг бурового парка. Данные демонстрационные, доступны только для чтения."));
     }
 
